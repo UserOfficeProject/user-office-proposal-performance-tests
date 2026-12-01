@@ -95,3 +95,17 @@ This repository is specifically used by the submission team to conduct performan
 
 * Create a new TypeScript file (with ``test.ts extension``) in the src directory following [K6 documentation](https://grafana.com/docs/k6).The file must include the freise `test` for it to be picked up for compile by webpack.
 * Follow the existing test structure and utilize TypeScript features for type safety and code organization.
+
+## Branches and releases
+
+* `main` is the default. Create feature branches from `main` and open pull requests against `main`.
+* Releases happen automatically when changes to `test-setup/` are merged into `main`, via the [Release](.github/workflows/release.yml) workflow. Each release creates:
+    * a `vX.Y.Z` tag following [semantic versioning](https://semver.org/),
+    * a GitHub release with generated release notes,
+    * a request to the image build workflow in the `isisbusapps` organisation, which pushes `ghcr.io/isisbusapps/uop-performance-tests-setup:X.Y.Z`. This step is skipped until the `IMAGE_BUILD_REPO` variable and `IMAGE_BUILD_TOKEN` secret are configured (see the comments in [release.yml](.github/workflows/release.yml)).
+* Merges that do not change `test-setup/` do not create a release.
+* The version bump is taken from the PR title, which becomes the squash-merge commit message. Only commits that change `test-setup/` count towards the bump. PR titles are checked in CI and must follow the [Angular commit message format](https://github.com/angular/angular.js/blob/master/DEVELOPERS.md#-git-commit-guidelines): `type(scope): description`, lowercase, no full stop.
+    * `fix: ...` → patch (`v1.0.0` → `v1.0.1`)
+    * `feat: ...` → minor (`v1.0.0` → `v1.1.0`)
+    * `feat!: ...` or `BREAKING CHANGE` → major (`v1.0.0` → `v2.0.0`)
+    * anything else (`chore`, `docs`, `ci`, ...) → patch
