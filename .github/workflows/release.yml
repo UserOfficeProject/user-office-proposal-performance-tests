@@ -1,0 +1,59 @@
+name: Release
+
+# When changes to test-setup are merged into main:
+#   1. bump the version from the test-setup commit messages and push a vX.Y.Z tag,
+#   2. create a GitHub release with generated release notes,
+#   3. trigger the image build workflow in the isisbusapps repo, which pushes
+#      ghcr.io/isisbusapps/uop-performance-tests-setup:X.Y.Z (no "v" prefix).
+#
+# The version bump comes from the squash-merge commit message (the PR title):
+# feat -> minor, fix -> patch, ! or BREAKING CHANGE -> major, anything else -> patch.
+# Only commits that touch test-setup/ count towards the bump.
+#
+# Step 3 is skipped until these are set in Settings > Secrets and variables > Actions:
+#   vars.IMAGE_BUILD_REPO     e.g. isisbusapps/<repo> containing build-test-setup-image.yml
+#   secrets.IMAGE_BUILD_TOKEN token that can run workflows in that repo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "test-setup/**"
+
+permissions:
+  contents: write # create tags and releases
+
+# Two quick merges must not grab the same version number.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Bump version and push tag
+        id: tag_version
+        uses: mathieudutour/github-tag-action@v7
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          path_filter: test-setup
+
+      - name: Create a GitHub release
+        if: steps.tag_version.outputs.new_tag != ''
+        uses: ncipollo/release-action@v1
+        with:
+          tag: ${{ steps.tag_version.outputs.new_tag }}
+          name: ${{ steps.tag_version.outputs.new_tag }}
+          generateReleaseNotes: true
+
+      - name: Trigger image build in isisbusapps
+        if: steps.tag_version.outputs.new_tag != '' && vars.IMAGE_BUILD_REPO != ''
+        run: gh workflow run build-test-setup-image.yml --repo "$IMAGE_BUILD_REPO" -f version="$VERSION"
+        env:
+          GH_TOKEN: ${{ secrets.IMAGE_BUILD_TOKEN }}
+          IMAGE_BUILD_REPO: ${{ vars.IMAGE_BUILD_REPO }}
+          VERSION: ${{ steps.tag_version.outputs.new_version }}
