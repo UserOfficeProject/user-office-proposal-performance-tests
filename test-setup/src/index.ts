@@ -35,15 +35,24 @@ async function startServer() {
     app.use(express.json());
     app.use(users(db.getConnectionPool()));
     app.use(heathCheck());
-    process.on('exit', async () => {
-      logger.logInfo('Clearing user data', {});
-      await userDataSource.deleteUsersBetween(
-        FIRST_USER_ID,
-        FIRST_USER_ID - MAXIMUM_NUMBER_OF_USER_IDS
-      );
-      await db.closeConnectionPool();
-    });
     const userDataSource: UserDataSource = await createUserDataSource(connectionPool);
+
+    const shutdown = async (signal: string) => {
+      logger.logInfo(`Received ${signal}, clearing user data`, {});
+      try {
+        await userDataSource.deleteUsersBetween(
+          FIRST_USER_ID,
+          FIRST_USER_ID - MAXIMUM_NUMBER_OF_USER_IDS
+        );
+        await db.closeConnectionPool();
+      } catch (error) {
+        logger.logException('Error while clearing user data on shutdown', error);
+      } finally {
+        process.exit(0);
+      }
+    };
+    process.once('SIGTERM', () => void shutdown('SIGTERM'));
+    process.once('SIGINT', () => void shutdown('SIGINT'));
 
     logger.logInfo('Clearing user data', {});
     await userDataSource.deleteUsersBetween(

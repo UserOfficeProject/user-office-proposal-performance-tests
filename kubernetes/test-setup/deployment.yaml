@@ -61,15 +61,6 @@ spec:
               port: 8100
             initialDelaySeconds: 5
             periodSeconds: 5
-          lifecycle:
-            preStop:
-              exec:
-                command:
-                  [
-                    "/bin/sh",
-                    "-c",
-                    "curl -s -X DELETE http://test-setup:8100/users/-220800000/-220900000",
-                  ]
       imagePullSecrets:
         - name: registry-creds
   progressDeadlineSeconds: 600
