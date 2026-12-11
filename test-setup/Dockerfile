@@ -1,4 +1,4 @@
-FROM node:24.22-slim AS build-stage
+FROM node:24-alpine3.25 AS build-stage
 
 WORKDIR /workdir
 
@@ -12,7 +12,16 @@ RUN npm run generate:uows && \
     npm run build && \
     npm prune --omit=dev
 
-FROM node:24.22-slim
+FROM alpine:3.25
+
+RUN apk upgrade --no-cache \
+ && apk add --no-cache libstdc++ \
+ && addgroup -g 1000 node \
+ && adduser -u 1000 -G node -s /bin/sh -D node
+
+COPY --from=build-stage /usr/local/bin/node /usr/local/bin/node
+
+USER node
 
 WORKDIR /usr/src/app
 
